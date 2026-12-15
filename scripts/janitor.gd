@@ -2,6 +2,7 @@ extends CharacterBody3D
 # 청소부: 순찰, 추격, 쓰레기 치우기. 안전방에는 못 들어감.
 
 var main
+var active := false
 var hp := 300.0
 var state := "patrol"   # patrol / chase / to_trash / cleaning
 var target := Vector3.ZERO
@@ -27,12 +28,9 @@ func _ready():
 	mat.albedo_color = Color(0.85, 0.75, 0.2)
 	m.material_override = mat
 	add_child(m)
-	var l := Label3D.new()
-	l.text = "청소부"
-	l.font = main.font
-	l.position.y = 2.6
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(l)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	visible = false
+	collision_layer = 0
 	pick_patrol()
 
 func pick_patrol():
@@ -41,6 +39,11 @@ func pick_patrol():
 		if not main.in_safe(p, 2.0):
 			target = p
 			return
+
+func activate():
+	active = true
+	visible = true
+	collision_layer = 1
 
 func reset_to(pos: Vector3):
 	global_position = pos
@@ -61,6 +64,8 @@ func take(dmg: float):
 		reset_to(Vector3(30, 1, 30))
 
 func _physics_process(d):
+	if not active or main.inv_open:
+		return
 	hit_cd -= d
 	var p = main.player
 	var pp: Vector3 = p.global_position
