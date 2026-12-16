@@ -5,6 +5,7 @@ const Builders = preload("res://scripts/builders.gd")
 const HALF := 37.5
 const PlayerScript = preload("res://scripts/player.gd")
 const JanitorScript = preload("res://scripts/janitor.gd")
+const Floor2Script = preload("res://scripts/floor2.gd")
 
 const RECIPES := {
 	"나무 몽둥이": {"판자": 3},
@@ -57,6 +58,10 @@ var tut_step := 0
 var tut_start := Vector3.ZERO
 var tut_hide := 0.0
 var prev_keys := {}
+var floor2
+var riding := false
+var fade: ColorRect
+var fade_lbl: Label
 
 func _ready():
 	randomize()
@@ -118,6 +123,42 @@ func _ready():
 	janitor.global_position = Vector3(25, 1, 25)
 
 	build_ui()
+
+	floor2 = Floor2Script.new()
+	floor2.main = self
+	add_child(floor2)
+	fade = ColorRect.new()
+	fade.color = Color.BLACK
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.visible = false
+	fade_lbl = Label.new()
+	fade_lbl.text = "엘리베이터 이동 중..."
+	fade_lbl.add_theme_font_override("font", font)
+	fade_lbl.add_theme_font_size_override("font_size", 26)
+	fade_lbl.set_anchors_preset(Control.PRESET_CENTER)
+	fade.add_child(fade_lbl)
+	var cl := CanvasLayer.new()
+	cl.layer = 10
+	add_child(cl)
+	cl.add_child(fade)
+
+func ride(to: int):
+	riding = true
+	fade.visible = true
+	player.set_physics_process(false)
+	await get_tree().create_timer(3.0).timeout
+	player.velocity = Vector3.ZERO
+	if to == 2:
+		player.global_position = floor2.C + Vector3(0, 0.1, floor2.H - 6)
+		player.yaw = 0.0
+		show_msg("2층 · 버려진 사무실. 서류 5장을 모아 부장실 결재함에 넣자")
+	else:
+		player.global_position = Vector3(0, 0.1, 3.5)
+		player.yaw = PI
+		show_msg("1층 · 지하 창고")
+	player.set_physics_process(true)
+	fade.visible = false
+	riding = false
 
 # ---------- 도우미 ----------
 func solid(pos: Vector3, size: Vector3) -> StaticBody3D:
@@ -518,6 +559,8 @@ func _process(d):
 			show_msg("청소부가 떨어진 물건을 치웠다")
 
 	update_tutorial(d)
+	if floor2.is_on(player.global_position):
+		tut.text = ""
 	update_hud()
 	msg_time -= d
 	if msg_time <= 0:
@@ -538,6 +581,8 @@ func use_hand(item: String):
 		return
 	var c = hit.collider
 	var dmg: int = DAMAGE.get(item, 1)
+	if floor2.hit_worker(c, dmg):
+		return
 	if c == janitor:
 		janitor.take(dmg * 5)
 	elif c.has_meta("box"):
@@ -565,8 +610,13 @@ func loot_box():
 	show_msg("얻음: " + ", ".join(got))
 
 func interact():
-	if player.global_position.distance_to(elevator_pos) < 4.0:
-		show_msg("2층은 아직 준비 중이에요")
+	if riding:
+		return
+	if floor2.is_on(player.global_position):
+		floor2.interact(player.global_position)
+		return
+	if Vector2(player.global_position.x, player.global_position.z - 2).length() < 4.5:
+		ride(2)
 		return
 	if player.global_position.distance_to(workbench_pos) < 3.5:
 		craft_open = true
@@ -643,6 +693,7 @@ func die():
 	player.velocity = Vector3.ZERO
 	spawn_boxes()
 	spawn_blueprints()
+	floor2.reset_floor()
 	for t in trash:
 		if is_instance_valid(t):
 			t.queue_free()
@@ -663,7 +714,7 @@ func update_tutorial(d: float):
 		2:
 			tut.text = "재료를 모아 안전방 작업대에서 만들기"
 		3:
-			tut.text = "자원을 모아 2층을 열 수 있어 (2층은 준비 중)"
+			tut.text = "가운데 엘리베이터에서 E를 누르면 2층으로 갈 수 있어"
 			tut_hide -= d
 			if tut_hide <= 0:
 				tut_step = 4
@@ -674,7 +725,7 @@ func update_hud():
 	var mats := []
 	for k in inv:
 		mats.append("%s %d" % [k, inv[k]])
-	hud.text = "체력 %d   스태미나 %d   정신력 %d\n왼손: %s   오른손: %s\n장비: 머리 %s · 몸 %s · 다리 %s · 왼팔 %s · 오른팔 %s\n가방: %s\n설계도(%d장): %s" % [
+	hud.text = (floor2.hud_line() if floor2.is_on(player.global_position) else "") + "체력 %d   스태미나 %d   정신력 %d\n왼손: %s   오른손: %s\n장비: 머리 %s · 몸 %s · 다리 %s · 왼팔 %s · 오른팔 %s\n가방: %s\n설계도(%d장): %s" % [
 		int(player.hp), int(player.stamina), int(player.sanity), hand_L, hand_R,
 		gear["HEAD"], gear["BODY"], gear["LEGS"], gear["LARM"], gear["RARM"],
 		(", ".join(mats) if mats.size() > 0 else "비어 있음"),
