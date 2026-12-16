@@ -33,7 +33,7 @@ var workbench_pos := Vector3(-HALF + 3.0, 0, -HALF + 3.0)
 var elevator_pos := Vector3.ZERO
 
 var inv := {}
-var hand_L := "맨손"
+var hand_L := "손전등"
 var hand_R := "맨손"
 var gear := {"HEAD": "없음", "BODY": "없음", "LEGS": "없음", "LARM": "없음", "RARM": "없음"}
 var blueprints := {"나무 몽둥이": true, "쇠파이프": true, "곡괭이": true, "쓰레기 뭉치": true}
