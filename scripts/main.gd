@@ -129,13 +129,16 @@ func _ready():
 	add_child(floor2)
 	fade = ColorRect.new()
 	fade.color = Color.BLACK
-	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade.visible = false
 	fade_lbl = Label.new()
 	fade_lbl.text = "엘리베이터 이동 중..."
 	fade_lbl.add_theme_font_override("font", font)
 	fade_lbl.add_theme_font_size_override("font_size", 26)
-	fade_lbl.set_anchors_preset(Control.PRESET_CENTER)
+	fade_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fade_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fade.add_child(fade_lbl)
 	var cl := CanvasLayer.new()
 	cl.layer = 10
@@ -145,7 +148,6 @@ func _ready():
 func ride(to: int):
 	riding = true
 	fade.visible = true
-	player.set_physics_process(false)
 	await get_tree().create_timer(3.0).timeout
 	player.velocity = Vector3.ZERO
 	if to == 2:
@@ -156,7 +158,6 @@ func ride(to: int):
 		player.global_position = Vector3(0, 0.1, 3.5)
 		player.yaw = PI
 		show_msg("1층 · 지하 창고")
-	player.set_physics_process(true)
 	fade.visible = false
 	riding = false
 
@@ -362,9 +363,17 @@ func build_ui():
 
 	# 인벤토리 창
 	inv_panel = PanelContainer.new()
-	inv_panel.set_anchors_preset(Control.PRESET_CENTER)
-	inv_panel.position = Vector2(300, 90)
 	inv_panel.custom_minimum_size = Vector2(680, 520)
+	inv_panel.anchor_left = 0.5
+	inv_panel.anchor_right = 0.5
+	inv_panel.anchor_top = 0.5
+	inv_panel.anchor_bottom = 0.5
+	inv_panel.offset_left = -340
+	inv_panel.offset_right = 340
+	inv_panel.offset_top = -260
+	inv_panel.offset_bottom = 260
+	inv_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	inv_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("1b1714")
 	sb.border_color = Color("5a4632")

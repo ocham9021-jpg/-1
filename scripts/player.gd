@@ -110,7 +110,7 @@ func _process(d):
 		hands[side].rotation.x = -sin(swing[side] * PI) * 0.9
 
 func _physics_process(d):
-	if main.inv_open:
+	if main.inv_open or main.riding:
 		return
 	rotation.y = yaw
 	cam.rotation.x = pitch
